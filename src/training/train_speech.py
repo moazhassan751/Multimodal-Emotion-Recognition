@@ -106,7 +106,8 @@ class SpeechTrainer:
             num_classes=self.config['data']['ravdess']['num_classes'],
             architecture=model_config['architecture'],
             lstm_units=model_config['lstm_units'],
-            dropout_rate=model_config['dropout_rate']
+            dropout_rate=model_config['dropout_rate'],
+            l2_reg=model_config.get('l2_regularization', 0.0001)
         )
         
         self.model.build()
@@ -316,8 +317,16 @@ class SpeechTrainer:
                 acc = (y_pred[mask] == y_true[mask]).mean()
                 metrics[f'accuracy_{emotion}'] = acc
         
-        logger.info(f"Test Results: Loss={metrics['test_loss']:.4f}, "
-                   f"Accuracy={metrics['test_accuracy']:.4f}")
+        try:
+            from sklearn.metrics import confusion_matrix, classification_report
+            cm = confusion_matrix(y_true, y_pred)
+            metrics['confusion_matrix'] = cm.tolist()
+            report = classification_report(y_true, y_pred, target_names=RAVDESSDataLoader.EMOTIONS, digits=4)
+            metrics['classification_report'] = report
+        except Exception as e:
+            logger.warning(f"Could not compute confusion matrix/report: {e}")
+
+        logger.info(f"Test Results: Loss={metrics['test_loss']:.4f}, Accuracy={metrics['test_accuracy']:.4f}")
         
         return metrics
     
@@ -347,7 +356,7 @@ def main():
     parser.add_argument('--config', type=str, default='configs/config.yaml',
                        help='Path to configuration file')
     parser.add_argument('--feature-type', type=str, default='mfcc',
-                       choices=['mfcc', 'mel_spectrogram'],
+                       choices=['mfcc', 'mel_spectrogram', 'mfcc_mel'],
                        help='Type of audio features')
     parser.add_argument('--no-augmentation', action='store_true',
                        help='Disable data augmentation')
@@ -377,7 +386,15 @@ def main():
     metrics = trainer.evaluate(data)
     print("\nFinal Test Metrics:")
     for key, value in metrics.items():
-        print(f"  {key}: {value:.4f}")
+        if isinstance(value, (int, float, np.floating)):
+            print(f"  {key}: {value:.4f}")
+        elif key == 'classification_report' and isinstance(value, str):
+            print("\nClassification Report:")
+            print(value)
+        elif key == 'confusion_matrix':
+            print("\nConfusion Matrix:")
+            for row in value:
+                print("  ", row)
     
     # Save model
     trainer.save_model()

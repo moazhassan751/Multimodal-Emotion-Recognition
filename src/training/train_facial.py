@@ -67,7 +67,9 @@ class FacialTrainer:
             # Try loading from directory structure
             logger.info("CSV not found, trying directory structure...")
             train_dir = os.path.join(self.config['data']['fer2013']['path'], 'train')
-            images, labels = self.data_loader.load_data_from_directory(train_dir)
+            # Optional cap to speed up/debug loading large directories
+            max_images = self.config['data']['fer2013'].get('max_images', None)
+            images, labels = self.data_loader.load_data_from_directory(train_dir, max_images=max_images)
         
         data = self.data_loader.prepare_data(
             images, labels,

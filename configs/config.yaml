@@ -5,7 +5,7 @@
 # =============================================================================
 data:
   fer2013:
-    path: "data/fer2013"
+    path: "src/data"
     image_size: 48
     num_classes: 7
     emotions: ["Angry", "Disgust", "Fear", "Happy", "Sad", "Surprise", "Neutral"]
@@ -14,7 +14,7 @@ data:
     test_split: 0.1
   
   ravdess:
-    path: "data/ravdess"
+    path: "src/data/ravdess/audio_speech_actors_01-24"
     sample_rate: 22050
     duration: 3  # seconds
     num_classes: 8

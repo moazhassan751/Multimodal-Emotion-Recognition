@@ -34,7 +34,8 @@ class SpeechEmotionModel:
         num_classes: int = 8,
         architecture: str = 'cnn_lstm',
         lstm_units: int = 128,
-        dropout_rate: float = 0.3
+        dropout_rate: float = 0.3,
+        l2_reg: float = 0.0001
     ):
         """
         Initialize the speech emotion model.
@@ -51,6 +52,7 @@ class SpeechEmotionModel:
         self.architecture = architecture
         self.lstm_units = lstm_units
         self.dropout_rate = dropout_rate
+        self.l2_reg = l2_reg
         self.model = None
     
     def build_cnn(self) -> Model:
@@ -88,9 +90,9 @@ class SpeechEmotionModel:
             
             # Classification head
             GlobalAveragePooling2D(),
-            Dense(256, activation='relu'),
+            Dense(256, activation='relu', kernel_regularizer=l2(self.l2_reg)),
             Dropout(self.dropout_rate),
-            Dense(128, activation='relu'),
+            Dense(128, activation='relu', kernel_regularizer=l2(self.l2_reg)),
             Dropout(self.dropout_rate),
             Dense(self.num_classes, activation='softmax')
         ])
@@ -122,7 +124,7 @@ class SpeechEmotionModel:
         x = Dropout(self.dropout_rate)(x)
         
         # Classification head
-        x = Dense(256, activation='relu')(x)
+        x = Dense(256, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
         outputs = Dense(self.num_classes, activation='softmax')(x)
         
@@ -167,9 +169,9 @@ class SpeechEmotionModel:
         x = Dropout(self.dropout_rate)(x)
         
         # Classification head
-        x = Dense(256, activation='relu')(x)
+        x = Dense(256, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
-        x = Dense(128, activation='relu')(x)
+        x = Dense(128, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
         outputs = Dense(self.num_classes, activation='softmax')(x)
         
@@ -218,9 +220,9 @@ class SpeechEmotionModel:
         x = tf.keras.layers.Lambda(lambda x: tf.reduce_sum(x, axis=1))(x)
         
         # Classification head
-        x = Dense(256, activation='relu')(x)
+        x = Dense(256, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
-        x = Dense(128, activation='relu')(x)
+        x = Dense(128, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
         outputs = Dense(self.num_classes, activation='softmax')(x)
         
@@ -259,7 +261,7 @@ class SpeechEmotionModel:
         x = Dropout(self.dropout_rate)(x)
         
         # Classification head
-        x = Dense(256, activation='relu')(x)
+        x = Dense(256, activation='relu', kernel_regularizer=l2(self.l2_reg))(x)
         x = Dropout(self.dropout_rate)(x)
         outputs = Dense(self.num_classes, activation='softmax')(x)
         

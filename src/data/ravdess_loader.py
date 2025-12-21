@@ -185,7 +185,13 @@ class RAVDESSDataLoader:
             'actor': int(parts[6])
         }
     
-    def load_data(self, feature_type: str = 'mfcc') -> Tuple[np.ndarray, np.ndarray]:
+    def load_data(
+        self,
+        feature_type: str = 'mfcc',
+        require_audio_only: bool = True,
+        require_speech_only: bool = True,
+        max_files: Optional[int] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Load RAVDESS dataset and extract features.
         
@@ -213,11 +219,17 @@ class RAVDESSDataLoader:
         
         logger.info(f"Found {len(audio_files)} audio files")
         
+        processed = 0
         for file_path in tqdm(audio_files, desc="Loading audio files"):
             filename = os.path.basename(file_path)
             metadata = self.parse_filename(filename)
             
             if metadata is None:
+                continue
+            # Filter by modality and vocal channel if requested
+            if require_audio_only and metadata['modality'] != 3:
+                continue
+            if require_speech_only and metadata['vocal_channel'] != 1:
                 continue
                 
             # Load audio
@@ -230,23 +242,48 @@ class RAVDESSDataLoader:
                 feature = self.extract_mfcc(audio)
             elif feature_type == 'mel_spectrogram':
                 feature = self.extract_mel_spectrogram(audio)
+            elif feature_type == 'mfcc_mel':
+                mfcc = self.extract_mfcc(audio)              # shape: (n_mfcc, time)
+                mel = self.extract_mel_spectrogram(audio)    # shape: (n_mels, time)
+                # Pad frequency and time dims to the same size
+                max_f = max(mfcc.shape[0], mel.shape[0])
+                max_t = max(mfcc.shape[1], mel.shape[1])
+                if mfcc.shape[0] < max_f:
+                    mfcc = np.pad(mfcc, ((0, max_f - mfcc.shape[0]), (0, 0)), mode='constant')
+                if mel.shape[0] < max_f:
+                    mel = np.pad(mel, ((0, max_f - mel.shape[0]), (0, 0)), mode='constant')
+                if mfcc.shape[1] < max_t:
+                    mfcc = np.pad(mfcc, ((0, 0), (0, max_t - mfcc.shape[1])), mode='constant')
+                if mel.shape[1] < max_t:
+                    mel = np.pad(mel, ((0, 0), (0, max_t - mel.shape[1])), mode='constant')
+                # Stack as channels: (freq, time, channels=2)
+                feature = np.stack([mfcc, mel], axis=-1)
             else:
                 raise ValueError(f"Unknown feature type: {feature_type}")
             
             features_list.append(feature)
             labels.append(metadata['emotion'] - 1)  # Convert to 0-indexed
+            processed += 1
+            if max_files is not None and processed >= max_files:
+                logger.info(f"Reached max_files={max_files}, stopping early.")
+                break
         
         # Stack features and pad to same length
-        max_len = max(f.shape[1] for f in features_list)
+        # Determine shapes: handle both single-channel 2D (freq,time) and 3D (freq,time,channels)
+        max_len = max((f.shape[1] if f.ndim >= 2 else 0) for f in features_list)
         padded_features = []
         for f in features_list:
             if f.shape[1] < max_len:
                 pad_width = max_len - f.shape[1]
-                f = np.pad(f, ((0, 0), (0, pad_width)), mode='constant')
+                if f.ndim == 2:
+                    f = np.pad(f, ((0, 0), (0, pad_width)), mode='constant')
+                else:
+                    f = np.pad(f, ((0, 0), (0, pad_width), (0, 0)), mode='constant')
             padded_features.append(f)
-        
         features_array = np.array(padded_features)
-        features_array = features_array[..., np.newaxis]  # Add channel dimension
+        # Ensure channel dimension exists; for 2D inputs, add channels=1
+        if features_array.ndim == 3:
+            features_array = features_array[..., np.newaxis]
         labels_array = np.array(labels)
         
         logger.info(f"Loaded {len(features_array)} samples with shape {features_array.shape}")

@@ -76,7 +76,12 @@ class FER2013DataLoader:
         logger.info(f"Loaded {len(images)} images with shape {images.shape}")
         return images, labels
     
-    def load_data_from_directory(self, directory: str) -> Tuple[np.ndarray, np.ndarray]:
+    def load_data_from_directory(
+        self,
+        directory: str,
+        extensions: Tuple[str, ...] = (".png", ".jpg", ".jpeg", ".bmp"),
+        max_images: Optional[int] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Load data from directory structure (alternative format).
         Expected structure: directory/emotion_name/*.png
@@ -89,14 +94,23 @@ class FER2013DataLoader:
         """
         images = []
         labels = []
+        read_count = 0
         
         for emotion_idx, emotion_name in enumerate(self.EMOTIONS):
-            emotion_dir = os.path.join(directory, emotion_name)
-            if not os.path.exists(emotion_dir):
-                logger.warning(f"Directory not found: {emotion_dir}")
+            # Support both TitleCase and lowercase directory names
+            candidates = [
+                os.path.join(directory, emotion_name),
+                os.path.join(directory, emotion_name.lower())
+            ]
+            emotion_dir = next((d for d in candidates if os.path.exists(d)), None)
+            if emotion_dir is None:
+                logger.warning(f"Directory not found for emotion '{emotion_name}' in {directory}")
                 continue
                 
+            # Only consider files with supported extensions
             for img_file in os.listdir(emotion_dir):
+                if extensions and not any(img_file.lower().endswith(ext) for ext in extensions):
+                    continue
                 img_path = os.path.join(emotion_dir, img_file)
                 try:
                     img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
@@ -104,8 +118,19 @@ class FER2013DataLoader:
                         img = cv2.resize(img, (self.IMAGE_SIZE, self.IMAGE_SIZE))
                         images.append(img)
                         labels.append(emotion_idx)
+                        read_count += 1
+                        # Periodic progress logging for visibility on large directories
+                        if read_count % 1000 == 0:
+                            logger.info(f"Read {read_count} images so far...")
+                        # Optional cap for quick iterations
+                        if max_images is not None and read_count >= max_images:
+                            logger.info(f"Reached max_images={max_images}, stopping early.")
+                            break
                 except Exception as e:
                     logger.warning(f"Error loading {img_path}: {e}")
+            # Break outer loop as well if we've reached max_images
+            if max_images is not None and read_count >= max_images:
+                break
                     
         images = np.array(images).reshape(-1, self.IMAGE_SIZE, self.IMAGE_SIZE, 1)
         images = images.astype('float32') / 255.0

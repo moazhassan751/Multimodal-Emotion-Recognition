@@ -8,9 +8,21 @@ librosa>=0.10.0
 soundfile>=0.12.0
 pyaudio>=0.2.13
 
+# Hugging Face / PyTorch for pretrained SER
+torch>=2.1.0
+torchaudio>=2.1.0
+transformers>=4.44.0
+datasets>=2.16.0
+accelerate>=0.24.0
+evaluate>=0.4.0
+
 # Image Processing
 opencv-python>=4.8.0
 Pillow>=10.0.0
+mtcnn>=0.1.1
+
+# Vision Transformers
+vit-keras>=0.1.0
 
 # Data Processing
 numpy>=1.24.0
