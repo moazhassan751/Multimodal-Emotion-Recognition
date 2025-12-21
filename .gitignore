@@ -112,3 +112,11 @@ outputs/results/*
 *.pickle
 *.npy
 *.npz
+
+
+src/data/train/
+src/data/test/
+src/data/ravdess/
+outputs/
+venv/
+
