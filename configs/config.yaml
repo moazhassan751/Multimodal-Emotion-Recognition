@@ -36,10 +36,11 @@ models:
     l2_regularization: 0.01
   
   speech:
-    architecture: "cnn_lstm"  # Options: cnn_lstm, lstm, cnn
-    input_shape: [40, 130, 1]  # MFCC shape: (n_mfcc, time_steps, channels)
+    architecture: "wav2vec2"  # Options: wav2vec2 (88.89% acc), cnn_lstm, lstm, cnn
+    input_shape: [40, 130, 1]  # MFCC shape for cnn_lstm (ignored for wav2vec2)
     lstm_units: 128
     dropout_rate: 0.3
+    wav2vec2_model_path: "outputs/checkpoints/hf_wav2vec2_ravdess_final"
   
   fusion:
     method: "concatenate"  # Options: concatenate, attention, weighted

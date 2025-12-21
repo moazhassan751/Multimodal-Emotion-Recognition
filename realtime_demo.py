@@ -36,10 +36,38 @@ except ImportError:
     print("Install with: pip install librosa")
     LIBROSA_AVAILABLE = False
 
+# Try to import Wav2Vec2 for high-accuracy speech recognition (88.89%)
+WAV2VEC2_AVAILABLE = False
+wav2vec2_model = None
+wav2vec2_extractor = None
+
+def load_wav2vec2_model(model_path: str = "outputs/checkpoints/hf_wav2vec2_ravdess_final"):
+    """Lazy load Wav2Vec2 model."""
+    global WAV2VEC2_AVAILABLE, wav2vec2_model, wav2vec2_extractor
+    if wav2vec2_model is not None:
+        return True
+    try:
+        import torch
+        from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForSequenceClassification
+        wav2vec2_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_path)
+        wav2vec2_model = Wav2Vec2ForSequenceClassification.from_pretrained(model_path)
+        wav2vec2_model.eval()
+        WAV2VEC2_AVAILABLE = True
+        print(f"✓ Loaded Wav2Vec2 model (88.89% accuracy): {model_path}")
+        return True
+    except Exception as e:
+        print(f"✗ Wav2Vec2 not available: {e}")
+        WAV2VEC2_AVAILABLE = False
+        return False
+
 # Paths
 FACIAL_MODEL_PATH = "models/facial/facial_emotion_best.keras"
 SPEECH_MODEL_PATH = "outputs/checkpoints/speech_emotion_best.keras"
+WAV2VEC2_MODEL_PATH = "outputs/checkpoints/hf_wav2vec2_ravdess_final"
 FACE_CASCADE_PATH = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+
+# Speech backend: "wav2vec2" (recommended, 88.89% acc) or "keras" (MFCC CNN-LSTM)
+SPEECH_BACKEND = "wav2vec2"
 
 # Emotion labels
 FACIAL_EMOTIONS = ['angry', 'disgust', 'fear', 'happy', 'sad', 'surprise', 'neutral']
@@ -61,10 +89,11 @@ EMOTION_COLORS = {
 
 
 class RealtimeEmotionRecognizer:
-    def __init__(self):
+    def __init__(self, speech_backend: str = SPEECH_BACKEND):
         self.facial_model = None
         self.speech_model = None
         self.face_cascade = None
+        self.speech_backend = speech_backend  # "wav2vec2" or "keras"
         
         # State
         self.current_facial_emotion = "detecting..."
@@ -82,14 +111,15 @@ class RealtimeEmotionRecognizer:
         self.show_face = True
         self.show_speech = True
         
-        # Audio parameters
-        self.SAMPLE_RATE = 22050
+        # Audio parameters (16kHz for Wav2Vec2, 22050 for Keras MFCC)
+        self.SAMPLE_RATE = 16000 if speech_backend == "wav2vec2" else 22050
         self.RECORD_SECONDS = 3
         self.CHUNK = 1024
         
     def load_models(self):
         """Load facial and speech models."""
         print("Loading models...")
+        print(f"Speech backend: {self.speech_backend}")
         
         # Load facial model
         if os.path.exists(FACIAL_MODEL_PATH):
@@ -99,12 +129,20 @@ class RealtimeEmotionRecognizer:
             print(f"✗ Facial model not found: {FACIAL_MODEL_PATH}")
             return False
         
-        # Load speech model
-        if os.path.exists(SPEECH_MODEL_PATH) and AUDIO_AVAILABLE and LIBROSA_AVAILABLE:
-            self.speech_model = load_model(SPEECH_MODEL_PATH, compile=False)
-            print(f"✓ Loaded speech model: {SPEECH_MODEL_PATH}")
-        else:
-            print("✗ Speech model not available (missing model or audio libraries)")
+        # Load speech model based on backend
+        if self.speech_backend == "wav2vec2":
+            if os.path.exists(WAV2VEC2_MODEL_PATH) and AUDIO_AVAILABLE:
+                load_wav2vec2_model(WAV2VEC2_MODEL_PATH)
+            else:
+                print("✗ Wav2Vec2 model not available, falling back to Keras")
+                self.speech_backend = "keras"
+        
+        if self.speech_backend == "keras":
+            if os.path.exists(SPEECH_MODEL_PATH) and AUDIO_AVAILABLE and LIBROSA_AVAILABLE:
+                self.speech_model = load_model(SPEECH_MODEL_PATH, compile=False)
+                print(f"✓ Loaded Keras speech model: {SPEECH_MODEL_PATH}")
+            else:
+                print("✗ Speech model not available (missing model or audio libraries)")
         
         # Load face cascade
         self.face_cascade = cv2.CascadeClassifier(FACE_CASCADE_PATH)
@@ -181,7 +219,47 @@ class RealtimeEmotionRecognizer:
             return None
     
     def predict_speech_emotion(self, audio_signal, sr):
-        """Predict emotion from audio signal."""
+        """Predict emotion from audio signal using Wav2Vec2 or Keras."""
+        if self.speech_backend == "wav2vec2":
+            return self._predict_speech_wav2vec2(audio_signal, sr)
+        else:
+            return self._predict_speech_keras(audio_signal, sr)
+    
+    def _predict_speech_wav2vec2(self, audio_signal, sr):
+        """Predict using Wav2Vec2 (88.89% accuracy)."""
+        global wav2vec2_model, wav2vec2_extractor
+        
+        if wav2vec2_model is None:
+            return "no model", 0.0
+        
+        try:
+            import torch
+            
+            # Ensure float32
+            if audio_signal.dtype != np.float32:
+                audio_signal = audio_signal.astype(np.float32)
+            
+            # Resample to 16kHz if needed
+            if sr != 16000:
+                audio_signal = librosa.resample(audio_signal, orig_sr=sr, target_sr=16000)
+            
+            inputs = wav2vec2_extractor(audio_signal, sampling_rate=16000, return_tensors="pt", padding=True)
+            
+            with torch.no_grad():
+                logits = wav2vec2_model(**inputs).logits
+                probs = torch.softmax(logits, dim=-1)[0].cpu().numpy()
+            
+            emotion_idx = int(np.argmax(probs))
+            confidence = float(probs[emotion_idx])
+            emotion = SPEECH_EMOTIONS[emotion_idx]
+            
+            return emotion, confidence
+        except Exception as e:
+            print(f"Wav2Vec2 prediction error: {e}")
+            return "error", 0.0
+    
+    def _predict_speech_keras(self, audio_signal, sr):
+        """Predict using Keras MFCC model."""
         if self.speech_model is None:
             return "no model", 0.0
         
@@ -330,11 +408,30 @@ class RealtimeEmotionRecognizer:
             print("Failed to load models. Exiting.")
             return
         
-        # Open webcam
-        cap = cv2.VideoCapture(0)
-        if not cap.isOpened():
-            print("Failed to open webcam")
+        # Open webcam with DirectShow backend (more reliable on Windows)
+        print("\nOpening webcam...")
+        cap = None
+        
+        # Try DirectShow first (Windows), then default
+        for backend in [cv2.CAP_DSHOW, cv2.CAP_ANY]:
+            cap = cv2.VideoCapture(0, backend)
+            if cap.isOpened():
+                ret, test_frame = cap.read()
+                if ret and test_frame is not None:
+                    backend_name = "DirectShow" if backend == cv2.CAP_DSHOW else "Default"
+                    print(f"✓ Webcam opened with {backend_name} backend")
+                    break
+            cap.release()
+            cap = None
+        
+        if cap is None or not cap.isOpened():
+            print("✗ Failed to open webcam. Please check camera connection.")
             return
+        
+        # Set camera properties for better performance
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        cap.set(cv2.CAP_PROP_FPS, 30)
         
         print("\nStarting webcam...")
         print("Controls:")
@@ -345,11 +442,19 @@ class RealtimeEmotionRecognizer:
         print("="*50 + "\n")
         
         frame_count = 0
+        consecutive_failures = 0
+        max_failures = 10
         
         while True:
             ret, frame = cap.read()
-            if not ret:
-                break
+            if not ret or frame is None:
+                consecutive_failures += 1
+                if consecutive_failures >= max_failures:
+                    print(f"Too many frame capture failures ({consecutive_failures}). Exiting.")
+                    break
+                continue
+            
+            consecutive_failures = 0  # Reset on successful read
             
             # Flip horizontally for mirror effect
             frame = cv2.flip(frame, 1)

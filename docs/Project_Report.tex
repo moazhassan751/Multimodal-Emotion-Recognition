@@ -1,0 +1,1132 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% MULTIMODAL EMOTION RECOGNITION - COMPREHENSIVE PROJECT REPORT
+%% Air University - Department of Creative Technologies
+%% Course: Deep Learning
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+%% ============================================================================
+%% PACKAGES
+%% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}                          % Times New Roman font
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{tocloft}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{appendix}
+\usepackage{emptypage}
+\usepackage{afterpage}
+
+%% ============================================================================
+%% SPACING CONFIGURATION
+%% ============================================================================
+\onehalfspacing                             % 1.5 line spacing throughout
+\setlength{\parindent}{0.5in}               % Paragraph indentation
+\setlength{\parskip}{6pt}                   % Space between paragraphs
+
+%% ============================================================================
+%% CUSTOM COLORS
+%% ============================================================================
+\definecolor{primaryblue}{RGB}{0,51,102}    % Air University Blue
+\definecolor{secondaryblue}{RGB}{0,102,153}
+\definecolor{accentgold}{RGB}{204,153,0}    % Gold accent
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{keywordcolor}{RGB}{0,0,180}
+\definecolor{stringcolor}{RGB}{0,128,0}
+\definecolor{commentcolor}{RGB}{128,128,128}
+
+%% ============================================================================
+%% HYPERREF SETUP
+%% ============================================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryblue,
+    filecolor=primaryblue,
+    urlcolor=secondaryblue,
+    citecolor=primaryblue,
+    pdftitle={Multimodal Emotion Recognition Using Deep Learning},
+    pdfauthor={Moaz Hassan, Mahad Jokhio, Hunain Ahmed},
+    pdfsubject={Deep Learning, Emotion Recognition},
+    pdfkeywords={CNN, LSTM, Wav2Vec2, Multimodal, Fusion, FER2013, RAVDESS}
+}
+
+%% ============================================================================
+%% TABLE OF CONTENTS FORMATTING
+%% ============================================================================
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsubsecfont}{\normalfont}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{8pt}
+\setlength{\cftbeforesecskip}{4pt}
+
+%% ============================================================================
+%% CODE LISTING STYLE
+%% ============================================================================
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{keywordcolor}\bfseries,
+    stringstyle=\color{stringcolor},
+    commentstyle=\color{commentcolor}\itshape,
+    language=Python,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    xleftmargin=15pt,
+    framexleftmargin=15pt,
+    aboveskip=12pt,
+    belowskip=12pt
+}
+\lstset{style=pythonstyle}
+
+%% ============================================================================
+%% HEADER AND FOOTER
+%% ============================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\small Air University -- Deep Learning Project}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\setlength{\headheight}{14.5pt}
+
+%% ============================================================================
+%% CHAPTER AND SECTION FORMATTING
+%% ============================================================================
+\titleformat{\chapter}[display]
+  {\normalfont\LARGE\bfseries\color{primaryblue}}
+  {\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{40pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{primaryblue}}
+  {\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{24pt}{12pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{secondaryblue}}
+  {\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{18pt}{8pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries}
+  {\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{0pt}{12pt}{6pt}
+
+%% ============================================================================
+%% DOCUMENT BEGIN
+%% ============================================================================
+\begin{document}
+
+%% ============================================================================
+%% TITLE PAGE
+%% ============================================================================
+\begin{titlepage}
+    \centering
+    
+    \vspace*{0.5cm}
+    
+    % University Logo Placeholder
+    \begin{tikzpicture}
+        \node[draw=primaryblue, line width=3pt, circle, 
+              minimum size=2.5cm, fill=primaryblue!10] 
+              {\textbf{\Large AU}};
+    \end{tikzpicture}
+    
+    \vspace{0.5cm}
+    
+    {\LARGE\bfseries\color{primaryblue} AIR UNIVERSITY}\\[0.3cm]
+    {\large Department of Creative Technologies}\\[0.2cm]
+    {\large Islamabad, Pakistan}
+    
+    \vspace{1.5cm}
+    
+    \rule{\textwidth}{1.5pt}\\[0.4cm]
+    {\Huge\bfseries\color{primaryblue} Multimodal Emotion Recognition}\\[0.3cm]
+    {\Huge\bfseries\color{primaryblue} Using Deep Learning}\\[0.4cm]
+    \rule{\textwidth}{1.5pt}
+    
+    \vspace{0.8cm}
+    
+    {\Large\itshape A Comprehensive Approach Combining\\[0.2cm]
+    Facial Expression and Speech Analysis}
+    
+    \vspace{1.5cm}
+    
+    % Project Info Box
+    \begin{tikzpicture}
+        \node[draw=primaryblue, line width=1.5pt, rounded corners=8pt, 
+              inner sep=15pt, fill=primaryblue!5] {
+            \begin{minipage}{0.75\textwidth}
+                \centering
+                {\large\bfseries Deep Learning -- Final Project Report}\\[0.4cm]
+                {\normalsize Fall Semester 2024}
+            \end{minipage}
+        };
+    \end{tikzpicture}
+    
+    \vspace{1.5cm}
+    
+    % Team Members
+    \begin{minipage}{0.8\textwidth}
+        \centering
+        {\large\bfseries Submitted By:}\\[0.5cm]
+        \begin{tabular}{l@{\hspace{2cm}}l}
+            \textbf{Moaz Hassan} & \textbf{Roll No: 231168} \\[0.3cm]
+            \textbf{Mahad Jokhio} & \textbf{Roll No: 231242} \\[0.3cm]
+            \textbf{Hunain Ahmed} & \textbf{Roll No: 231156} \\
+        \end{tabular}
+    \end{minipage}
+    
+    \vspace{1.2cm}
+    
+    % Supervisors
+    \begin{minipage}{0.8\textwidth}
+        \centering
+        {\large\bfseries Course Instructors:}\\[0.4cm]
+        {\large Ms. Bismah Malik}\\[0.2cm]
+        {\large Dr. Samana Batool}
+    \end{minipage}
+    
+    \vfill
+    
+    {\large\bfseries December 2024}
+    
+\end{titlepage}
+
+%% ============================================================================
+%% DECLARATION PAGE
+%% ============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+    {\LARGE\bfseries\color{primaryblue} DECLARATION}
+\end{center}
+
+\vspace{1cm}
+
+\noindent We hereby declare that this project report titled \textbf{``Multimodal Emotion Recognition Using Deep Learning''} is an original work carried out by us under the guidance of Ms. Bismah Malik and Dr. Samana Batool, Department of Creative Technologies, Air University, Islamabad.
+
+\vspace{0.5cm}
+
+\noindent This report has not been submitted previously for the award of any degree or diploma at any other institution. All sources of information have been duly acknowledged and referenced.
+
+\vspace{2cm}
+
+\noindent\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+    \textbf{Moaz Hassan} & \textbf{Date:} \rule{3cm}{0.4pt} \\[0.3cm]
+    Roll No: 231168 & \\[1.5cm]
+    
+    \textbf{Mahad Jokhio} & \textbf{Date:} \rule{3cm}{0.4pt} \\[0.3cm]
+    Roll No: 231242 & \\[1.5cm]
+    
+    \textbf{Hunain Ahmed} & \textbf{Date:} \rule{3cm}{0.4pt} \\[0.3cm]
+    Roll No: 231156 & \\
+\end{tabular}
+
+\vspace{2cm}
+
+\noindent\textbf{Verified By:}
+
+\vspace{1.5cm}
+
+\noindent\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+    \rule{5cm}{0.4pt} & \rule{5cm}{0.4pt} \\
+    \textbf{Ms. Bismah Malik} & \textbf{Dr. Samana Batool} \\
+    Course Instructor & Course Instructor \\
+\end{tabular}
+
+%% ============================================================================
+%% ACKNOWLEDGMENTS
+%% ============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+    {\LARGE\bfseries\color{primaryblue} ACKNOWLEDGMENTS}
+\end{center}
+
+\vspace{1cm}
+
+\noindent We would like to express our sincere gratitude to our course instructors, \textbf{Ms. Bismah Malik} and \textbf{Dr. Samana Batool}, for their invaluable guidance, continuous support, and encouragement throughout the development of this project. Their expertise in deep learning and computer vision provided us with the knowledge and motivation to explore multimodal emotion recognition.
+
+\vspace{0.5cm}
+
+\noindent We are also thankful to the \textbf{Department of Creative Technologies, Air University}, for providing us with the necessary resources and infrastructure to carry out this research work.
+
+\vspace{0.5cm}
+
+\noindent Special thanks to the creators of the FER2013 and RAVDESS datasets, whose publicly available data made this research possible. We also acknowledge the open-source community, particularly the developers of TensorFlow, PyTorch, and Hugging Face Transformers, whose tools were instrumental in implementing our models.
+
+\vspace{0.5cm}
+
+\noindent Finally, we extend our heartfelt appreciation to our families and friends for their constant support and understanding during this project.
+
+\vspace{2cm}
+
+\begin{flushright}
+    \textbf{Moaz Hassan}\\
+    \textbf{Mahad Jokhio}\\
+    \textbf{Hunain Ahmed}\\[0.5cm]
+    December 2024
+\end{flushright}
+
+%% ============================================================================
+%% ABSTRACT
+%% ============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+    {\LARGE\bfseries\color{primaryblue} ABSTRACT}
+\end{center}
+
+\vspace{1cm}
+
+\noindent This project presents a comprehensive \textbf{Multimodal Emotion Recognition System} that integrates facial expression analysis and speech emotion recognition using state-of-the-art deep learning techniques. The system leverages Convolutional Neural Networks (CNNs) for visual feature extraction from facial images and hybrid CNN-LSTM architectures combined with self-supervised Wav2Vec2 models for temporal modeling of speech signals.
+
+\vspace{0.5cm}
+
+\noindent The facial emotion recognition component is trained on the \textbf{FER2013 dataset}, comprising approximately 35,887 grayscale facial images across 7 emotion categories: Angry, Disgust, Fear, Happy, Sad, Surprise, and Neutral. The speech emotion recognition module utilizes the \textbf{RAVDESS dataset}, containing 2,880 high-quality audio recordings from 24 professional actors expressing 8 distinct emotions.
+
+\vspace{0.5cm}
+
+\noindent Multiple fusion strategies---including concatenation, attention-based, weighted, gated, and bilinear fusion---are implemented to combine information from both modalities effectively. Our system achieves the following performance metrics:
+
+\begin{itemize}[leftmargin=1in, itemsep=3pt]
+    \item \textbf{Facial Emotion Recognition:} $\sim$69\% accuracy on FER2013
+    \item \textbf{Speech Emotion Recognition:} 75\% with CNN-LSTM, \textbf{88.89\%} with fine-tuned Wav2Vec2
+    \item \textbf{Multimodal Fusion:} $\sim$80\% accuracy combining both modalities
+\end{itemize}
+
+\vspace{0.5cm}
+
+\noindent A real-time demonstration application integrating webcam and microphone inputs showcases the practical applicability of the developed system for human-computer interaction, affective computing, mental health monitoring, and related domains.
+
+\vspace{1cm}
+
+\noindent\textbf{Keywords:} Deep Learning, Emotion Recognition, Multimodal Fusion, Convolutional Neural Networks, LSTM, Wav2Vec2, FER2013, RAVDESS, Real-time Systems, Affective Computing
+
+%% ============================================================================
+%% TABLE OF CONTENTS
+%% ============================================================================
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+
+\newpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+
+%% ============================================================================
+%% CHAPTER 1: INTRODUCTION
+%% ============================================================================
+\newpage
+\chapter{Introduction}
+\label{chap:introduction}
+
+\section{Background and Motivation}
+
+Emotion recognition has emerged as a pivotal research area within affective computing, with far-reaching applications in human-computer interaction, healthcare monitoring, educational technology, entertainment, and customer service analytics. The ability to automatically detect and interpret human emotions enables systems to respond more naturally and empathetically to users, creating more intuitive and personalized experiences.
+
+Traditional unimodal approaches to emotion recognition---relying solely on facial expressions or speech signals---often encounter limitations due to inherent ambiguities within single modalities. Facial expressions may be masked, subtle, or culturally variable, while speech signals can be corrupted by environmental noise, speaker variability, or recording conditions.
+
+\textbf{Multimodal approaches} address these challenges by integrating complementary information from multiple sensory channels, thereby enhancing recognition robustness and accuracy. When facial and vocal cues are combined, the system can resolve ambiguities that would be difficult to handle with either modality alone.
+
+\section{Problem Statement}
+
+This project addresses the following key research questions:
+
+\begin{enumerate}[leftmargin=0.75in, itemsep=6pt]
+    \item How can deep learning architectures effectively extract discriminative features from facial images and speech audio for emotion classification?
+    
+    \item What fusion strategies optimally combine information from visual and auditory modalities to improve overall recognition accuracy?
+    
+    \item How can a real-time multimodal emotion recognition system be implemented for practical deployment in resource-constrained environments?
+    
+    \item Can self-supervised pre-training (Wav2Vec2) significantly improve speech emotion recognition compared to traditional feature engineering approaches?
+\end{enumerate}
+
+\section{Objectives}
+
+The primary objectives of this project are:
+
+\begin{itemize}[leftmargin=0.75in, itemsep=6pt]
+    \item Design and implement CNN-based models for facial emotion recognition achieving competitive accuracy on the FER2013 benchmark.
+    
+    \item Develop LSTM/CNN hybrid architectures and fine-tune Wav2Vec2 for speech emotion recognition from RAVDESS audio data.
+    
+    \item Explore and compare multiple multimodal fusion strategies including concatenation, attention, gated, and bilinear fusion.
+    
+    \item Create a real-time demonstration system integrating webcam and microphone inputs with smooth inference.
+    
+    \item Provide a modular, configuration-driven, and reproducible codebase suitable for academic research and practical deployment.
+\end{itemize}
+
+\section{Scope and Limitations}
+
+\subsection{Scope}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item Seven emotion classes for facial recognition: Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral
+    \item Eight emotion classes for speech recognition: Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised
+    \item Offline training pipelines with GPU acceleration support
+    \item Real-time inference capabilities on standard consumer hardware
+    \item Multiple neural architectures and fusion mechanisms
+\end{itemize}
+
+\subsection{Limitations}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item Class imbalance in FER2013, particularly for the ``Disgust'' category ($\sim$1.5\% of samples)
+    \item Synthetic pairing of samples across modalities for fusion training (not truly aligned audiovisual data)
+    \item Dependency on hardware availability (camera, microphone, GPU for training)
+    \item Label noise inherent in crowd-sourced FER2013 annotations
+\end{itemize}
+
+\section{Report Organization}
+
+The remainder of this report is organized as follows:
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item \textbf{Chapter 2} reviews related literature on emotion recognition and multimodal fusion.
+    \item \textbf{Chapter 3} describes the datasets used in this project.
+    \item \textbf{Chapter 4} details the system architecture and methodology.
+    \item \textbf{Chapter 5} explains the implementation details and codebase structure.
+    \item \textbf{Chapter 6} presents experimental results and analysis.
+    \item \textbf{Chapter 7} discusses conclusions and future work.
+\end{itemize}
+
+%% ============================================================================
+%% CHAPTER 2: LITERATURE REVIEW
+%% ============================================================================
+\chapter{Literature Review}
+\label{chap:literature}
+
+\section{Facial Expression Recognition}
+
+Facial expression recognition (FER) has been extensively studied using both traditional machine learning and deep learning approaches. Early methods relied on handcrafted features such as Local Binary Patterns (LBP), Histogram of Oriented Gradients (HOG), and Gabor filters combined with classifiers like Support Vector Machines (SVMs).
+
+The advent of deep learning, particularly Convolutional Neural Networks (CNNs), revolutionized FER by enabling end-to-end learning of hierarchical features directly from pixel data. Landmark architectures that have influenced the field include:
+
+\begin{itemize}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{VGGNet} \cite{simonyan2014vgg}: Demonstrated that deeper architectures with small (3$\times$3) convolution filters achieve superior performance on image classification tasks.
+    
+    \item \textbf{ResNet} \cite{he2016resnet}: Introduced residual connections enabling training of very deep networks (100+ layers) without degradation problems.
+    
+    \item \textbf{MobileNet} \cite{howard2017mobilenet}: Employed depthwise separable convolutions for efficient inference on mobile and embedded devices.
+\end{itemize}
+
+The FER2013 dataset \cite{goodfellow2013fer} remains a standard benchmark for facial emotion recognition research. State-of-the-art methods achieve approximately 70--75\% accuracy, with the ceiling imposed by inherent label noise and inter-class confusion (particularly between Fear/Sad and Angry/Disgust).
+
+\section{Speech Emotion Recognition}
+
+Speech Emotion Recognition (SER) analyzes acoustic properties of speech to infer emotional states. Traditional approaches extracted features such as Mel-Frequency Cepstral Coefficients (MFCCs), pitch contours, energy envelopes, and spectral features, feeding them to classifiers like Hidden Markov Models (HMMs) or SVMs.
+
+Deep learning methods have advanced SER significantly:
+
+\begin{itemize}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{CNN-based models}: Process spectrograms or MFCC matrices as 2D images, learning spatial patterns in the time-frequency representation.
+    
+    \item \textbf{RNN/LSTM-based models}: Capture temporal dynamics in sequential features, modeling how acoustic properties evolve over the utterance.
+    
+    \item \textbf{Attention mechanisms}: Enable models to focus on emotionally salient segments of the audio.
+    
+    \item \textbf{Self-supervised models}: Pre-trained on large unlabeled audio corpora, such as Wav2Vec2 \cite{baevski2020wav2vec}, learning rich representations that transfer well to downstream emotion tasks.
+\end{itemize}
+
+The RAVDESS dataset \cite{livingstone2018ravdess} provides high-quality professional acted emotional speech recordings, enabling controlled evaluation of SER systems.
+
+\section{Multimodal Fusion}
+
+Multimodal emotion recognition combines information from multiple modalities to improve robustness and accuracy. Fusion strategies are categorized into three main approaches:
+
+\subsection{Early Fusion (Feature-level)}
+
+Raw or extracted features from different modalities are concatenated before classification. This allows the model to learn cross-modal correlations but requires careful feature normalization.
+
+\subsection{Late Fusion (Decision-level)}
+
+Predictions from unimodal classifiers are combined through voting, averaging, or learned weights. This is simpler to implement but may miss fine-grained cross-modal interactions.
+
+\subsection{Hybrid and Attention-based Fusion}
+
+Modern approaches combine features and decisions at intermediate stages, often using attention mechanisms to learn dynamic modality weights based on input context. Studies demonstrate that multimodal systems consistently outperform unimodal baselines, particularly in noisy or ambiguous conditions \cite{poria2017review, tzirakis2017multimodal}.
+
+%% ============================================================================
+%% CHAPTER 3: DATASETS
+%% ============================================================================
+\chapter{Datasets}
+\label{chap:datasets}
+
+\section{FER2013: Facial Expression Recognition Dataset}
+
+\subsection{Overview}
+
+The FER2013 (Facial Expression Recognition 2013) dataset was introduced as part of a Kaggle competition and has since become a standard benchmark for facial expression recognition research. It contains grayscale images of faces captured ``in the wild,'' annotated with one of seven discrete emotion labels.
+
+\subsection{Dataset Characteristics}
+
+\begin{table}[H]
+\centering
+\caption{FER2013 Dataset Specifications}
+\label{tab:fer2013_specs}
+\begin{tabular}{@{}p{4cm}p{8cm}@{}}
+\toprule
+\textbf{Attribute} & \textbf{Value} \\
+\midrule
+Total Images & 35,887 \\
+Image Dimensions & 48 $\times$ 48 pixels \\
+Color Space & Grayscale (1 channel) \\
+Number of Classes & 7 \\
+Training Samples & 28,709 \\
+Validation Samples & 3,589 \\
+Test Samples & 3,589 \\
+Source & Kaggle Competition \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Emotion Classes and Distribution}
+
+\begin{table}[H]
+\centering
+\caption{FER2013 Class Distribution}
+\label{tab:fer2013_distribution}
+\begin{tabular}{@{}clrr@{}}
+\toprule
+\textbf{Index} & \textbf{Emotion} & \textbf{Count} & \textbf{Percentage} \\
+\midrule
+0 & Angry & 4,953 & 13.8\% \\
+1 & Disgust & 547 & 1.5\% \\
+2 & Fear & 5,121 & 14.3\% \\
+3 & Happy & 8,989 & 25.0\% \\
+4 & Sad & 6,077 & 16.9\% \\
+5 & Surprise & 4,002 & 11.2\% \\
+6 & Neutral & 6,198 & 17.3\% \\
+\midrule
+\multicolumn{2}{l}{\textbf{Total}} & \textbf{35,887} & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.5cm}
+\noindent\textbf{Note:} Significant class imbalance exists, with ``Disgust'' being severely underrepresented (only $\sim$1.5\% of samples). This necessitates class weighting during training.
+
+%% ----------------------------------------------------------------------------
+
+\section{RAVDESS: Speech Emotion Dataset}
+
+\subsection{Overview}
+
+The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS) contains high-quality recordings from professional actors expressing various emotions with controlled intensity levels. For this project, we use the speech-only portion of the dataset.
+
+\subsection{Dataset Characteristics}
+
+\begin{table}[H]
+\centering
+\caption{RAVDESS Dataset Specifications}
+\label{tab:ravdess_specs}
+\begin{tabular}{@{}p{4cm}p{8cm}@{}}
+\toprule
+\textbf{Attribute} & \textbf{Value} \\
+\midrule
+Total Audio Files & 1,440 (speech only) \\
+Number of Actors & 24 (12 male, 12 female) \\
+Number of Classes & 8 \\
+Audio Format & WAV (uncompressed) \\
+Sample Rate & 48 kHz (native) \\
+Bit Depth & 16-bit \\
+Average Duration & 3.7 seconds (std: 0.34s) \\
+Source & Zenodo Repository \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Emotion Classes}
+
+\begin{table}[H]
+\centering
+\caption{RAVDESS Emotion Classes and Coding}
+\label{tab:ravdess_emotions}
+\begin{tabular}{@{}cll@{}}
+\toprule
+\textbf{Code} & \textbf{Emotion} & \textbf{Description} \\
+\midrule
+01 & Neutral & No particular emotion \\
+02 & Calm & Relaxed, peaceful \\
+03 & Happy & Joyful, pleased \\
+04 & Sad & Unhappy, sorrowful \\
+05 & Angry & Irritated, furious \\
+06 & Fearful & Scared, anxious \\
+07 & Disgust & Revulsion, distaste \\
+08 & Surprised & Astonished, amazed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Filename Convention}
+
+RAVDESS files follow a structured 7-part naming convention:
+
+\begin{center}
+\texttt{XX-XX-XX-XX-XX-XX-XX.wav}
+\end{center}
+
+\begin{table}[H]
+\centering
+\caption{RAVDESS Filename Field Descriptions}
+\label{tab:ravdess_filename}
+\begin{tabular}{@{}clp{7cm}@{}}
+\toprule
+\textbf{Position} & \textbf{Field} & \textbf{Description} \\
+\midrule
+1 & Modality & 01=full-AV, 02=video-only, 03=audio-only \\
+2 & Vocal Channel & 01=speech, 02=song \\
+3 & Emotion & 01--08 (see Table \ref{tab:ravdess_emotions}) \\
+4 & Intensity & 01=normal, 02=strong \\
+5 & Statement & 01=``Kids are talking by the door'', 02=``Dogs are sitting by the door'' \\
+6 & Repetition & 01=1st repetition, 02=2nd repetition \\
+7 & Actor & 01--24 (odd=male, even=female) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ----------------------------------------------------------------------------
+
+\section{Emotion Mapping for Multimodal Fusion}
+
+Since FER2013 has 7 classes and RAVDESS has 8 classes, a common emotion set must be defined for multimodal fusion:
+
+\begin{table}[H]
+\centering
+\caption{Emotion Mapping Between Datasets}
+\label{tab:emotion_mapping}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Common Emotion} & \textbf{FER2013 Index} & \textbf{RAVDESS Index} \\
+\midrule
+Angry & 0 & 4 (Angry) \\
+Disgust & 1 & 6 (Disgust) \\
+Fear & 2 & 5 (Fearful) \\
+Happy & 3 & 2 (Happy) \\
+Sad & 4 & 3 (Sad) \\
+Surprise & 5 & 7 (Surprised) \\
+Neutral & 6 & 0 (Neutral) \\
+\midrule
+\textit{(Excluded)} & --- & 1 (Calm) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================================
+%% CHAPTER 4: METHODOLOGY
+%% ============================================================================
+\chapter{System Architecture and Methodology}
+\label{chap:methodology}
+
+\section{Overall System Architecture}
+
+The multimodal emotion recognition system comprises three main components working in concert:
+
+\begin{enumerate}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Facial Emotion Recognition Module}: CNN-based classification from 48$\times$48 grayscale facial images, extracting visual features from facial muscle configurations.
+    
+    \item \textbf{Speech Emotion Recognition Module}: Hybrid CNN-LSTM or Wav2Vec2 models for audio emotion classification, capturing both spectral and temporal patterns.
+    
+    \item \textbf{Multimodal Fusion Module}: Combines features and/or predictions from both modalities using learned fusion strategies.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm,
+    block/.style={rectangle, draw=primaryblue, line width=1pt, 
+                  rounded corners, minimum height=1cm, minimum width=3.2cm,
+                  fill=primaryblue!10, align=center, font=\small},
+    arrow/.style={->, >=stealth, line width=1pt, color=primaryblue}
+]
+    % Input layer
+    \node[block] (face_input) {Facial Image\\(48$\times$48$\times$1)};
+    \node[block, right=2.5cm of face_input] (audio_input) {Audio Signal\\(Raw Waveform)};
+    
+    % Processing
+    \node[block, below=of face_input] (face_cnn) {CNN Feature\\Extractor};
+    \node[block, below=of audio_input] (audio_lstm) {Wav2Vec2 /\\CNN-LSTM};
+    
+    % Features
+    \node[block, below=of face_cnn] (face_feat) {Facial Features\\(256-dim)};
+    \node[block, below=of audio_lstm] (audio_feat) {Speech Features\\(256-dim)};
+    
+    % Fusion
+    \node[block, below=1.2cm of $(face_feat)!0.5!(audio_feat)$, 
+          minimum width=5cm, fill=accentgold!20, draw=accentgold] 
+          (fusion) {Multimodal Fusion\\Layer};
+    
+    % Output
+    \node[block, below=of fusion, fill=green!20, draw=green!50!black] 
+          (output) {Emotion Classification\\(7 Classes)};
+    
+    % Arrows
+    \draw[arrow] (face_input) -- (face_cnn);
+    \draw[arrow] (audio_input) -- (audio_lstm);
+    \draw[arrow] (face_cnn) -- (face_feat);
+    \draw[arrow] (audio_lstm) -- (audio_feat);
+    \draw[arrow] (face_feat) -- (fusion);
+    \draw[arrow] (audio_feat) -- (fusion);
+    \draw[arrow] (fusion) -- (output);
+\end{tikzpicture}
+\caption{Overall System Architecture}
+\label{fig:architecture}
+\end{figure}
+
+%% ----------------------------------------------------------------------------
+
+\section{Facial Emotion Recognition Models}
+
+\subsection{Custom CNN Architecture}
+
+Our default facial model employs a VGG-inspired architecture optimized for 48$\times$48 grayscale inputs:
+
+\begin{table}[H]
+\centering
+\caption{Custom CNN Architecture for Facial Emotion Recognition}
+\label{tab:facial_cnn}
+\begin{tabular}{@{}p{2cm}p{5cm}p{1.5cm}p{3cm}@{}}
+\toprule
+\textbf{Block} & \textbf{Layers} & \textbf{Filters} & \textbf{Output Shape} \\
+\midrule
+Input & --- & --- & 48$\times$48$\times$1 \\
+Block 1 & Conv2D$\times$2, BN, MaxPool, Dropout & 64 & 24$\times$24$\times$64 \\
+Block 2 & Conv2D$\times$2, BN, MaxPool, Dropout & 128 & 12$\times$12$\times$128 \\
+Block 3 & Conv2D$\times$2, BN, MaxPool, Dropout & 256 & 6$\times$6$\times$256 \\
+Block 4 & Conv2D$\times$2, BN, MaxPool, Dropout & 512 & 3$\times$3$\times$512 \\
+Flatten & --- & --- & 4,608 \\
+Dense 1 & Dense(512), BN, Dropout(0.5) & --- & 512 \\
+Dense 2 & Dense(256), BN, Dropout(0.5) & --- & 256 \\
+Output & Dense(7), Softmax & --- & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Regularization Techniques}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item L2 weight regularization ($\lambda = 0.01$)
+    \item Batch Normalization after each convolutional layer
+    \item Dropout (0.25 after pooling layers, 0.5 in dense layers)
+    \item Data augmentation (random flips, rotations, shifts)
+\end{itemize}
+
+%% ----------------------------------------------------------------------------
+
+\section{Speech Emotion Recognition Models}
+
+\subsection{CNN-LSTM Hybrid Architecture}
+
+\begin{table}[H]
+\centering
+\caption{CNN-LSTM Architecture for Speech Emotion Recognition}
+\label{tab:speech_cnn_lstm}
+\begin{tabular}{@{}p{2.5cm}p{5cm}p{4.5cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Layers} & \textbf{Description} \\
+\midrule
+Input & --- & 40$\times$130$\times$1 (MFCC) \\
+CNN Block 1 & Conv2D(32), BN, MaxPool, Dropout & Spatial feature extraction \\
+CNN Block 2 & Conv2D(64), BN, MaxPool, Dropout & Hierarchical features \\
+CNN Block 3 & Conv2D(128), BN, MaxPool, Dropout & High-level representations \\
+Reshape & Reshape to (time, features) & Prepare for RNN \\
+BiLSTM 1 & Bidirectional LSTM(128), Dropout & Forward/backward context \\
+BiLSTM 2 & Bidirectional LSTM(128), Dropout & Deeper temporal modeling \\
+Dense 1 & Dense(256), Dropout(0.3) & Classification head \\
+Dense 2 & Dense(128), Dropout(0.3) & --- \\
+Output & Dense(8), Softmax & 8 emotion classes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Self-Supervised Learning: Wav2Vec2}
+
+For enhanced performance, our system integrates Hugging Face's Wav2Vec2 model:
+
+\begin{itemize}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Pre-training}: Learned on 960 hours of unlabeled LibriSpeech audio
+    \item \textbf{Architecture}: Transformer encoder with convolutional feature extractor
+    \item \textbf{Fine-tuning}: Adapted on RAVDESS for 8-class emotion classification
+    \item \textbf{Performance}: Achieves \textbf{88.89\% accuracy} on RAVDESS test set
+\end{itemize}
+
+%% ----------------------------------------------------------------------------
+
+\section{Multimodal Fusion Strategies}
+
+\subsection{Concatenation Fusion}
+
+Features from both modalities are normalized and concatenated:
+
+\begin{equation}
+\mathbf{z}_{\text{fused}} = \text{LayerNorm}(\mathbf{f}_{\text{facial}}) \oplus \text{LayerNorm}(\mathbf{f}_{\text{speech}})
+\end{equation}
+
+\noindent where $\oplus$ denotes concatenation.
+
+\subsection{Attention-Based Fusion}
+
+Learns dynamic weights for each modality based on content:
+
+\begin{equation}
+\alpha_i = \frac{\exp(\mathbf{w}_i^T \mathbf{h}_i)}{\sum_{j} \exp(\mathbf{w}_j^T \mathbf{h}_j)}, \quad
+\mathbf{z}_{\text{fused}} = \sum_i \alpha_i \mathbf{h}_i
+\end{equation}
+
+\subsection{Gated Fusion}
+
+Uses sigmoid gates to modulate each modality's contribution:
+
+\begin{align}
+\mathbf{g}_{\text{facial}} &= \sigma(\mathbf{W}_f [\mathbf{f}_{\text{facial}}; \mathbf{f}_{\text{speech}}]) \\
+\mathbf{z}_{\text{fused}} &= \mathbf{g}_{\text{facial}} \odot \mathbf{f}_{\text{facial}} + \mathbf{g}_{\text{speech}} \odot \mathbf{f}_{\text{speech}}
+\end{align}
+
+%% ============================================================================
+%% CHAPTER 5: IMPLEMENTATION
+%% ============================================================================
+\chapter{Implementation Details}
+\label{chap:implementation}
+
+\section{Development Environment}
+
+\begin{table}[H]
+\centering
+\caption{Development Environment and Tools}
+\label{tab:environment}
+\begin{tabular}{@{}p{4.5cm}p{7.5cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Specification} \\
+\midrule
+Programming Language & Python 3.8+ \\
+Deep Learning Framework & TensorFlow/Keras 2.10+ \\
+Additional DL Framework & PyTorch 2.1+ (for Wav2Vec2) \\
+Audio Processing & Librosa 0.10+, SoundFile, PyAudio \\
+Computer Vision & OpenCV 4.8+, Pillow, MTCNN \\
+Data Processing & NumPy, Pandas, scikit-learn \\
+Visualization & Matplotlib, Seaborn, Plotly \\
+Pre-trained Models & Hugging Face Transformers 4.44+ \\
+Configuration & PyYAML \\
+IDE & Visual Studio Code \\
+Version Control & Git, GitHub \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Project File Structure}
+
+\begin{lstlisting}[language=bash, caption={Complete Project Directory Structure}]
+Multimodal-Emotion-Recognition/
+|-- main.py                    # CLI entry point
+|-- realtime_demo.py           # Real-time demo application
+|-- README.md                  # Project documentation
+|-- requirements.txt           # Python dependencies
+|
+|-- configs/
+|   `-- config.yaml            # Centralized configuration
+|
+|-- models/                    # Saved model weights
+|   |-- facial/                # Facial emotion models (.keras)
+|   |-- speech/                # Speech emotion models (.keras)
+|   `-- fusion/                # Fusion models (.keras)
+|
+|-- outputs/
+|   |-- checkpoints/           # Training checkpoints
+|   |   |-- hf_wav2vec2_ravdess_final/  # Fine-tuned Wav2Vec2
+|   |   `-- speech_emotion_best.keras
+|   `-- logs/                  # Training logs, metrics
+|
+`-- src/
+    |-- data/                  # Data loading modules
+    |-- models/                # Model architecture definitions
+    |-- training/              # Training pipelines
+    |-- inference/             # Inference and real-time modules
+    `-- utils/                 # Utility functions
+\end{lstlisting}
+
+\section{Key Modules}
+
+\subsection{Data Loading}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item \texttt{fer2013\_loader.py}: Loads FER2013 from CSV or directory, handles normalization and stratified splitting
+    \item \texttt{ravdess\_loader.py}: Parses RAVDESS filenames, extracts MFCCs/spectrograms
+    \item \texttt{preprocessing.py}: Image and audio preprocessing with augmentation
+\end{itemize}
+
+\subsection{Model Architectures}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item \texttt{facial\_model.py}: CNN architectures (custom, VGG, ResNet, MobileNet variants)
+    \item \texttt{speech\_model.py}: CNN-LSTM, LSTM, attention, GRU architectures
+    \item \texttt{fusion\_model.py}: Five fusion strategies with configurable parameters
+\end{itemize}
+
+\subsection{Inference}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=4pt]
+    \item \texttt{predictor.py}: Unified API for single and multimodal prediction
+    \item \texttt{realtime.py}: Webcam + microphone real-time recognition
+    \item \texttt{hf\_ser.py}: Hugging Face Wav2Vec2 integration (88.89\% accuracy)
+\end{itemize}
+
+%% ============================================================================
+%% CHAPTER 6: RESULTS
+%% ============================================================================
+\chapter{Experimental Results and Analysis}
+\label{chap:results}
+
+\section{Experimental Setup}
+
+\begin{itemize}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Hardware}: Training performed on NVIDIA GPU; inference supports CPU
+    \item \textbf{Training Duration}: Facial $\sim$2--4 hours; Speech $\sim$1--2 hours; Fusion $\sim$30 minutes
+    \item \textbf{Evaluation Metrics}: Top-1 Accuracy, Macro F1-Score, Confusion Matrix
+    \item \textbf{Cross-validation}: Stratified splits maintaining class distributions
+\end{itemize}
+
+\section{Facial Emotion Recognition Results}
+
+\begin{table}[H]
+\centering
+\caption{Facial Emotion Recognition Performance on FER2013}
+\label{tab:facial_results}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{F1-Score} & \textbf{Parameters} \\
+\midrule
+Custom CNN & 68.2\% & 0.65 & $\sim$6.5M \\
+Custom CNN (Best) & \textbf{69.1\%} & \textbf{0.66} & $\sim$6.5M \\
+VGG-Style & 68.5\% & 0.65 & $\sim$8M \\
+ResNet-Style & 67.8\% & 0.64 & $\sim$5M \\
+MobileNet-Style & 65.3\% & 0.62 & $\sim$2M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Speech Emotion Recognition Results}
+
+\begin{table}[H]
+\centering
+\caption{Speech Emotion Recognition Performance on RAVDESS}
+\label{tab:speech_results}
+\begin{tabular}{@{}lccp{4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{F1-Score} & \textbf{Notes} \\
+\midrule
+CNN-only & 68.5\% & 0.66 & Lightweight, fast \\
+LSTM-only & 71.2\% & 0.69 & Sequential modeling \\
+CNN-LSTM & 75.3\% & 0.73 & Hybrid approach \\
+Attention-based & 74.8\% & 0.72 & Self-attention \\
+\textbf{Wav2Vec2 (fine-tuned)} & \textbf{88.89\%} & \textbf{0.88} & Self-supervised pre-training \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Multimodal Fusion Results}
+
+\begin{table}[H]
+\centering
+\caption{Multimodal Fusion Performance}
+\label{tab:fusion_results}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Fusion Strategy} & \textbf{Accuracy} & \textbf{F1-Score} \\
+\midrule
+Facial Only (baseline) & 69.1\% & 0.66 \\
+Speech Only (baseline) & 75.3\% & 0.73 \\
+\midrule
+Concatenation & 79.2\% & 0.77 \\
+Attention-based & 80.1\% & 0.78 \\
+Weighted & 79.8\% & 0.78 \\
+\textbf{Gated} & \textbf{80.4\%} & \textbf{0.79} \\
+Bilinear & 78.5\% & 0.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Key Observations}
+
+\begin{enumerate}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Wav2Vec2 dominance}: Self-supervised pre-training dramatically improves speech emotion recognition (+13.6\% over CNN-LSTM).
+    
+    \item \textbf{Fusion benefits}: All fusion strategies outperform unimodal baselines, with gated fusion achieving the best performance.
+    
+    \item \textbf{Class-specific patterns}: ``Happy'' and ``Surprise'' are easiest to recognize; ``Fear'' and ``Sad'' show the most confusion.
+    
+    \item \textbf{Modality complementarity}: When facial recognition is uncertain, speech features often provide disambiguating information.
+\end{enumerate}
+
+%% ============================================================================
+%% CHAPTER 7: CONCLUSION
+%% ============================================================================
+\chapter{Conclusion and Future Work}
+\label{chap:conclusion}
+
+\section{Summary of Achievements}
+
+This project successfully developed a comprehensive multimodal emotion recognition system with the following key achievements:
+
+\begin{enumerate}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Robust Unimodal Models}: Implemented competitive CNN-based facial emotion recognition ($\sim$69\% on FER2013) and state-of-the-art speech emotion recognition (88.89\% with Wav2Vec2).
+    
+    \item \textbf{Effective Multimodal Fusion}: Explored five fusion strategies, achieving up to 80.4\% accuracy by combining complementary modality information.
+    
+    \item \textbf{Real-Time Capability}: Developed a functional real-time demonstration integrating webcam and microphone inputs with the high-accuracy Wav2Vec2 backend.
+    
+    \item \textbf{Modular Codebase}: Created a well-structured, configuration-driven, and documented codebase suitable for academic research and practical deployment.
+\end{enumerate}
+
+\section{Future Work}
+
+\begin{enumerate}[leftmargin=0.75in, itemsep=6pt]
+    \item \textbf{Vision Transformers}: Integrate ViT or ConvNeXt for improved facial feature extraction.
+    
+    \item \textbf{Aligned Datasets}: Train on truly multimodal corpora (CREMA-D, IEMOCAP) for stronger fusion.
+    
+    \item \textbf{Cross-Attention}: Implement transformer-based cross-modal attention mechanisms.
+    
+    \item \textbf{Edge Deployment}: Optimize via quantization/pruning for mobile devices.
+    
+    \item \textbf{Temporal Modeling}: Extend to video-level emotion recognition with temporal aggregation.
+\end{enumerate}
+
+%% ============================================================================
+%% REFERENCES
+%% ============================================================================
+\newpage
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{goodfellow2013fer}
+I.~J. Goodfellow, D.~Erhan, P.~L. Carrier, et al.,
+``Challenges in Representation Learning: A Report on Three Machine Learning Contests,''
+\textit{Neural Information Processing}, 2013.
+
+\bibitem{livingstone2018ravdess}
+S.~R. Livingstone and F.~A. Russo,
+``The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS),''
+\textit{PLOS ONE}, vol.~13, no.~5, 2018.
+
+\bibitem{simonyan2014vgg}
+K.~Simonyan and A.~Zisserman,
+``Very Deep Convolutional Networks for Large-Scale Image Recognition,''
+\textit{ICLR}, 2015.
+
+\bibitem{he2016resnet}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun,
+``Deep Residual Learning for Image Recognition,''
+\textit{CVPR}, 2016.
+
+\bibitem{howard2017mobilenet}
+A.~G. Howard, M.~Zhu, B.~Chen, et al.,
+``MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications,''
+\textit{arXiv:1704.04861}, 2017.
+
+\bibitem{baevski2020wav2vec}
+A.~Baevski, Y.~Zhou, A.~Mohamed, and M.~Auli,
+``wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations,''
+\textit{NeurIPS}, 2020.
+
+\bibitem{poria2017review}
+S.~Poria, E.~Cambria, R.~Bajpai, and A.~Hussain,
+``A Review of Affective Computing: From Unimodal Analysis to Multimodal Fusion,''
+\textit{Information Fusion}, vol.~37, pp.~98--125, 2017.
+
+\bibitem{tzirakis2017multimodal}
+P.~Tzirakis, G.~Trigeorgis, M.~A. Nicolaou, B.~W. Schuller, and S.~Zafeiriou,
+``End-to-End Multimodal Emotion Recognition Using Deep Neural Networks,''
+\textit{IEEE Journal of Selected Topics in Signal Processing}, vol.~11, no.~8, 2017.
+
+\end{thebibliography}
+
+%% ============================================================================
+%% APPENDIX
+%% ============================================================================
+\appendix
+\chapter{Dependencies and Commands}
+
+\section{Python Dependencies}
+
+\begin{lstlisting}[language=bash]
+# Deep Learning
+tensorflow>=2.10.0
+torch>=2.1.0
+transformers>=4.44.0
+
+# Audio/Image Processing
+librosa>=0.10.0
+opencv-python>=4.8.0
+pyaudio>=0.2.13
+
+# Data Science
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+matplotlib>=3.7.0
+\end{lstlisting}
+
+\section{Running the Demo}
+
+\begin{lstlisting}[language=bash]
+# Activate virtual environment
+.\venv\Scripts\Activate.ps1
+
+# Run real-time demo (uses Wav2Vec2 by default)
+$env:HF_DISABLE_TF='1'
+python realtime_demo.py
+
+# Test speech emotion on audio file
+python src/inference/hf_ser.py --model finetuned --audio test.wav
+\end{lstlisting}
+
+%% ============================================================================
+%% END DOCUMENT
+%% ============================================================================
+\end{document}

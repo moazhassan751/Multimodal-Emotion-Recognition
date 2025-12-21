@@ -28,6 +28,7 @@ def train_facial(args):
     
     logger.info("Starting facial emotion recognition training...")
     
+    
     trainer = FacialTrainer(config)
     history = trainer.train()
     

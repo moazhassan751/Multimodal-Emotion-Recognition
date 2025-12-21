@@ -1,5 +1,6 @@
 """
 Emotion prediction module for inference on images and audio files.
+Supports both Keras MFCC-based models and Hugging Face Wav2Vec2.
 """
 
 import numpy as np
@@ -9,10 +10,33 @@ import tensorflow as tf
 from typing import Dict, List, Tuple, Optional, Union
 import os
 
+# Wav2Vec2 imports (lazy loaded to avoid TF/PyTorch conflicts)
+_wav2vec2_loaded = False
+_wav2vec2_model = None
+_wav2vec2_extractor = None
+
+
+def _load_wav2vec2(model_path: str):
+    """Lazy load Wav2Vec2 model to avoid import conflicts."""
+    global _wav2vec2_loaded, _wav2vec2_model, _wav2vec2_extractor
+    if _wav2vec2_loaded:
+        return _wav2vec2_model, _wav2vec2_extractor
+    
+    import torch
+    from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForSequenceClassification
+    
+    _wav2vec2_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_path)
+    _wav2vec2_model = Wav2Vec2ForSequenceClassification.from_pretrained(model_path)
+    _wav2vec2_model.eval()
+    _wav2vec2_loaded = True
+    print(f"Loaded Wav2Vec2 model from {model_path}")
+    return _wav2vec2_model, _wav2vec2_extractor
+
 
 class EmotionPredictor:
     """
     Unified emotion predictor for facial, speech, and multimodal inference.
+    Supports Wav2Vec2 (88.89% accuracy) and Keras MFCC-based models.
     """
     
     # Emotion labels
@@ -24,21 +48,27 @@ class EmotionPredictor:
         facial_model_path: Optional[str] = None,
         speech_model_path: Optional[str] = None,
         fusion_model_path: Optional[str] = None,
-        config: Optional[Dict] = None
+        config: Optional[Dict] = None,
+        speech_backend: str = "wav2vec2",  # "wav2vec2" or "keras"
+        wav2vec2_model_path: Optional[str] = None
     ):
         """
         Initialize the emotion predictor.
         
         Args:
             facial_model_path: Path to trained facial emotion model
-            speech_model_path: Path to trained speech emotion model
+            speech_model_path: Path to trained Keras speech emotion model
             fusion_model_path: Path to trained fusion model
             config: Configuration dictionary
+            speech_backend: "wav2vec2" (recommended, 88.89% acc) or "keras" (MFCC CNN-LSTM)
+            wav2vec2_model_path: Path to fine-tuned Wav2Vec2 checkpoint
         """
         self.config = config or {}
         self.facial_model = None
         self.speech_model = None
         self.fusion_model = None
+        self.speech_backend = speech_backend
+        self.wav2vec2_model_path = wav2vec2_model_path or "outputs/checkpoints/hf_wav2vec2_ravdess_final"
         
         # Load face detector
         cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
@@ -48,7 +78,10 @@ class EmotionPredictor:
         if facial_model_path and os.path.exists(facial_model_path):
             self.load_facial_model(facial_model_path)
         
-        if speech_model_path and os.path.exists(speech_model_path):
+        # Load speech model based on backend
+        if speech_backend == "wav2vec2" and os.path.exists(self.wav2vec2_model_path):
+            self.load_wav2vec2_model(self.wav2vec2_model_path)
+        elif speech_model_path and os.path.exists(speech_model_path):
             self.load_speech_model(speech_model_path)
             
         if fusion_model_path and os.path.exists(fusion_model_path):
@@ -60,9 +93,16 @@ class EmotionPredictor:
         print(f"Loaded facial model from {model_path}")
     
     def load_speech_model(self, model_path: str) -> None:
-        """Load speech emotion recognition model."""
+        """Load Keras speech emotion recognition model (MFCC-based)."""
         self.speech_model = tf.keras.models.load_model(model_path)
-        print(f"Loaded speech model from {model_path}")
+        self.speech_backend = "keras"
+        print(f"Loaded Keras speech model from {model_path}")
+    
+    def load_wav2vec2_model(self, model_path: str) -> None:
+        """Load Wav2Vec2 speech emotion model (88.89% accuracy)."""
+        _load_wav2vec2(model_path)
+        self.speech_backend = "wav2vec2"
+        self.wav2vec2_model_path = model_path
     
     def load_fusion_model(self, model_path: str) -> None:
         """Load multimodal fusion model."""
@@ -244,6 +284,7 @@ class EmotionPredictor:
     ) -> Union[str, Tuple[str, np.ndarray]]:
         """
         Predict emotion from audio file.
+        Uses Wav2Vec2 (88.89% accuracy) or Keras MFCC model based on backend.
         
         Args:
             audio_path: Path to audio file
@@ -252,13 +293,127 @@ class EmotionPredictor:
         Returns:
             Predicted emotion label (and probabilities if requested)
         """
+        if self.speech_backend == "wav2vec2":
+            return self._predict_speech_wav2vec2(audio_path, return_probabilities)
+        else:
+            return self._predict_speech_keras(audio_path, return_probabilities)
+    
+    def _predict_speech_wav2vec2(
+        self,
+        audio_path: str,
+        return_probabilities: bool = False
+    ) -> Union[str, Tuple[str, np.ndarray]]:
+        """Predict speech emotion using Wav2Vec2 (88.89% accuracy)."""
+        import torch
+        
+        model, extractor = _load_wav2vec2(self.wav2vec2_model_path)
+        
+        # Load audio at 16kHz (Wav2Vec2 requirement)
+        speech, _ = librosa.load(audio_path, sr=16000, mono=True)
+        
+        # Extract features and predict
+        inputs = extractor(speech, sampling_rate=16000, return_tensors="pt", padding=True)
+        
+        with torch.no_grad():
+            logits = model(**inputs).logits
+            probs = torch.softmax(logits, dim=-1)[0].cpu().numpy()
+        
+        emotion_idx = int(np.argmax(probs))
+        emotion = self.SPEECH_EMOTIONS[emotion_idx]
+        
+        if return_probabilities:
+            return emotion, probs
+        return emotion
+    
+    def _predict_speech_keras(
+        self,
+        audio_path: str,
+        return_probabilities: bool = False
+    ) -> Union[str, Tuple[str, np.ndarray]]:
+        """Predict speech emotion using Keras MFCC-based model."""
         if self.speech_model is None:
-            raise ValueError("Speech model not loaded")
+            raise ValueError("Keras speech model not loaded")
         
         # Preprocess audio
         processed = self.preprocess_audio(audio_path)
         
         # Predict
+        predictions = self.speech_model.predict(processed, verbose=0)[0]
+        emotion_idx = np.argmax(predictions)
+        emotion = self.SPEECH_EMOTIONS[emotion_idx]
+        
+        if return_probabilities:
+            return emotion, predictions
+        return emotion
+    
+    def predict_speech_emotion_stream(
+        self,
+        audio_data: np.ndarray,
+        sr: int = 22050,
+        return_probabilities: bool = False
+    ) -> Union[str, Tuple[str, np.ndarray]]:
+        """
+        Predict emotion from audio stream data (real-time).
+        Uses Wav2Vec2 or Keras based on backend.
+        
+        Args:
+            audio_data: Raw audio samples
+            sr: Sample rate
+            return_probabilities: Whether to return probability distribution
+            
+        Returns:
+            Predicted emotion label (and probabilities if requested)
+        """
+        if self.speech_backend == "wav2vec2":
+            return self._predict_speech_stream_wav2vec2(audio_data, sr, return_probabilities)
+        else:
+            return self._predict_speech_stream_keras(audio_data, sr, return_probabilities)
+    
+    def _predict_speech_stream_wav2vec2(
+        self,
+        audio_data: np.ndarray,
+        sr: int = 22050,
+        return_probabilities: bool = False
+    ) -> Union[str, Tuple[str, np.ndarray]]:
+        """Predict from audio stream using Wav2Vec2."""
+        import torch
+        
+        model, extractor = _load_wav2vec2(self.wav2vec2_model_path)
+        
+        # Convert to float32 if needed
+        if audio_data.dtype != np.float32:
+            audio_data = audio_data.astype(np.float32)
+            if np.abs(audio_data).max() > 1.0:
+                audio_data = audio_data / 32768.0
+        
+        # Resample to 16kHz if needed (Wav2Vec2 requirement)
+        if sr != 16000:
+            audio_data = librosa.resample(audio_data, orig_sr=sr, target_sr=16000)
+        
+        inputs = extractor(audio_data, sampling_rate=16000, return_tensors="pt", padding=True)
+        
+        with torch.no_grad():
+            logits = model(**inputs).logits
+            probs = torch.softmax(logits, dim=-1)[0].cpu().numpy()
+        
+        emotion_idx = int(np.argmax(probs))
+        emotion = self.SPEECH_EMOTIONS[emotion_idx]
+        
+        if return_probabilities:
+            return emotion, probs
+        return emotion
+    
+    def _predict_speech_stream_keras(
+        self,
+        audio_data: np.ndarray,
+        sr: int = 22050,
+        return_probabilities: bool = False
+    ) -> Union[str, Tuple[str, np.ndarray]]:
+        """Predict from audio stream using Keras MFCC model."""
+        if self.speech_model is None:
+            raise ValueError("Keras speech model not loaded")
+        
+        processed = self.preprocess_audio_stream(audio_data, sr)
         predictions = self.speech_model.predict(processed, verbose=0)[0]
         emotion_idx = np.argmax(predictions)
         emotion = self.SPEECH_EMOTIONS[emotion_idx]
