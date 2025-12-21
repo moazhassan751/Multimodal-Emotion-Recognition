@@ -8,12 +8,15 @@ A comprehensive deep learning system for emotion recognition that combines **Fac
 
 ## 🎯 Overview
 
-This project implements a multimodal emotion recognition system that leverages both visual (facial expressions) and audio (speech) modalities to achieve more accurate and robust emotion detection. The system can:
 
-- Recognize **7 emotions** from facial expressions (Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral)
-- Recognize **8 emotions** from speech (Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised)
-- Combine both modalities using advanced fusion techniques for improved accuracy
-- Perform **real-time emotion recognition** using webcam and microphone
+This project implements a multimodal emotion recognition system that leverages both visual (facial expressions) and audio (speech) modalities to achieve more accurate and robust emotion detection. The system features:
+
+- **7-class facial emotion recognition** (Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral)
+- **8-class speech emotion recognition** (Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised)
+- **Wav2Vec2-based speech backend** (88.89% accuracy, Hugging Face Transformers)
+- **Multimodal fusion** (concatenation, attention, weighted, gated)
+- **Real-time emotion recognition** using webcam and microphone
+- **Comprehensive test scripts** for both facial and speech models
 
 ## 🏗️ Architecture
 
@@ -26,13 +29,13 @@ This project implements a multimodal emotion recognition system that leverages b
 │         └────────┬────────┴────────┬────────┘                   │
 │                  │                 │                             │
 │         ┌────────▼────────┐ ┌──────▼──────┐                     │
-│         │   CNN Model     │ │ LSTM/CNN    │                     │
-│         │ (VGG16/ResNet)  │ │   Model     │                     │
+│         │   CNN Model     │ │ Wav2Vec2 /  │                     │
+│         │ (VGG16/ResNet)  │ │ CNN-LSTM    │                     │
 │         └────────┬────────┘ └──────┬──────┘                     │
 │                  │                 │                             │
 │         ┌────────▼─────────────────▼────────┐                   │
 │         │         Fusion Layer              │                   │
-│         │  (Feature/Decision/Attention)     │                   │
+│         │  (Concatenation/Attention/Gated)  │                   │
 │         └────────────────┬──────────────────┘                   │
 │                          │                                       │
 │                  ┌───────▼───────┐                              │
@@ -52,9 +55,13 @@ This project implements a multimodal emotion recognition system that leverages b
 Multimodal-Emotion-Recognition/
 ├── configs/
 │   └── config.yaml              # Main configuration file
-├── data/
-│   ├── fer2013/                 # FER2013 facial expression dataset
-│   └── ravdess/                 # RAVDESS speech emotion dataset
+├── data/                        # (if used) - not included by default
+│   ├── fer2013/                 # FER2013 facial expression dataset (user-provided)
+│   └── ravdess/                 # RAVDESS speech emotion dataset (user-provided)
+├── docs/
+│   └── Project_Report.tex       # Comprehensive project report (LaTeX)
+├── test_models.py               # Full test script for facial & speech models
+├── test_models_quick.py         # Quick test for model sanity check
 ├── models/
 │   ├── facial/                  # Saved facial models
 │   ├── speech/                  # Saved speech models
@@ -71,7 +78,7 @@ Multimodal-Emotion-Recognition/
 │   │   └── preprocessing.py     # Data preprocessing utilities
 │   ├── models/
 │   │   ├── facial_model.py      # Facial emotion CNN models
-│   │   ├── speech_model.py      # Speech emotion LSTM/CNN models
+│   │   ├── speech_model.py      # Speech emotion LSTM/CNN/Wav2Vec2 models
 │   │   └── fusion_model.py      # Multimodal fusion models
 │   ├── training/
 │   │   ├── train_facial.py      # Facial model training
@@ -79,6 +86,7 @@ Multimodal-Emotion-Recognition/
 │   │   └── train_fusion.py      # Fusion model training
 │   ├── inference/
 │   │   ├── predictor.py         # Emotion prediction module
+│   │   ├── hf_ser.py            # Wav2Vec2 speech inference
 │   │   └── realtime.py          # Real-time recognition
 │   └── utils/
 │       ├── helpers.py           # Helper functions
@@ -193,15 +201,16 @@ python main.py realtime \
 - **ResNet50**: Deep residual network with skip connections
 - **MobileNet**: Lightweight model for mobile/edge deployment
 
+
 ### Speech Emotion Model
-- **LSTM**: Bidirectional LSTM layers for temporal modeling
-- **CNN**: 1D convolutional layers for MFCC features
-- **CNN-LSTM**: Hybrid architecture combining both approaches
+- **CNN-LSTM**: Hybrid architecture for MFCC features
+- **Wav2Vec2**: Hugging Face Transformers, fine-tuned (88.89% accuracy)
+
 
 ### Fusion Strategies
-- **Feature-level**: Concatenate features from both modalities
-- **Decision-level**: Combine predictions using weighted averaging
+- **Concatenation**: Feature-level fusion
 - **Attention-based**: Learn dynamic weights for each modality
+- **Weighted/Gated**: Adaptive fusion for robust prediction
 
 ## ⚙️ Configuration
 
@@ -232,23 +241,27 @@ training:
 
 ## 📈 Results
 
-| Model | Dataset | Accuracy | F1-Score |
-|-------|---------|----------|----------|
-| Facial CNN | FER2013 | ~68% | ~0.65 |
-| Speech LSTM | RAVDESS | ~75% | ~0.73 |
-| Multimodal Fusion | Combined | ~80% | ~0.78 |
 
-*Note: Results may vary based on hyperparameters and training configuration.*
+| Model                | Dataset   | Accuracy   | F1-Score |
+|----------------------|-----------|------------|----------|
+| Facial CNN           | FER2013   | ~69%       | ~0.66    |
+| Speech CNN-LSTM      | RAVDESS   | ~75%       | ~0.73    |
+| Speech Wav2Vec2      | RAVDESS   | **88.89%** | ~0.88    |
+| Multimodal Fusion    | Combined  | ~80%       | ~0.78    |
+
+*Note: Results may vary based on hyperparameters and training configuration. Wav2Vec2 backend is recommended for best speech results.*
+
 
 ## 🔧 API Usage
 
 ```python
 from src.inference.predictor import EmotionPredictor
 
-# Initialize predictor
+# Initialize predictor (Wav2Vec2 backend by default)
 predictor = EmotionPredictor(
-    facial_model_path='models/facial/model.keras',
-    speech_model_path='models/speech/model.keras'
+  facial_model_path='models/facial/facial_emotion_best.keras',
+  speech_model_path='outputs/checkpoints/speech_emotion_best.keras',
+  wav2vec2_model_path='outputs/checkpoints/hf_wav2vec2_ravdess_final'
 )
 
 # Predict from image
@@ -256,20 +269,19 @@ result = predictor.predict_from_file(image_path='face.jpg')
 print(f"Emotion: {result['facial']['emotion']}")
 print(f"Confidence: {result['facial']['confidence']:.2%}")
 
-# Predict from audio
+# Predict from audio (Wav2Vec2)
 result = predictor.predict_from_file(audio_path='speech.wav')
 print(f"Emotion: {result['speech']['emotion']}")
 ```
 
+
 ## 📚 References
 
 1. Goodfellow, I.J., et al. (2013). "Challenges in Representation Learning: A report on three machine learning contests." *Neural Information Processing*.
-
 2. Livingstone, S.R., & Russo, F.A. (2018). "The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS)." *PLoS ONE*.
-
-3. Poria, S., et al. (2017). "A review of affective computing: From unimodal analysis to multimodal fusion." *Information Fusion*.
-
-4. Tzirakis, P., et al. (2017). "End-to-End Multimodal Emotion Recognition using Deep Neural Networks." *IEEE Journal of Selected Topics in Signal Processing*.
+3. Baevski, A., et al. (2020). "wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations." *NeurIPS*.
+4. Poria, S., et al. (2017). "A review of affective computing: From unimodal analysis to multimodal fusion." *Information Fusion*.
+5. Tzirakis, P., et al. (2017). "End-to-End Multimodal Emotion Recognition using Deep Neural Networks." *IEEE Journal of Selected Topics in Signal Processing*.
 
 ## 📄 License
 
