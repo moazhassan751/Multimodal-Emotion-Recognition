@@ -1,6 +1,10 @@
-# Multimodal Emotion Recognition Using Deep Learning
+# Multimodal Emotion Recognition
 
-A comprehensive deep learning system for emotion recognition that combines **Facial Expression Analysis** and **Speech Emotion Recognition** using multimodal fusion techniques.
+How much can a speech model tell us about emotion, and what changes when we add facial expressions? This project compares speech classifiers on RAVDESS and explores fusion with facial expressions from FER2013.
+
+**Speech result.** The fine-tuned Wav2Vec2 model reached 88.89% accuracy on the reported RAVDESS evaluation, compared with about 75% for the CNN-LSTM baseline.
+
+**How to read the fusion results.** The audio clips and face images come from separate datasets and are matched by emotion label. They do not capture the same person at the same moment. The fusion experiment tests label-matched pairs. Performance on synchronized video remains an open question.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.10+-orange.svg)
@@ -9,7 +13,7 @@ A comprehensive deep learning system for emotion recognition that combines **Fac
 ## 🎯 Overview
 
 
-This project implements a multimodal emotion recognition system that leverages both visual (facial expressions) and audio (speech) modalities to achieve more accurate and robust emotion detection. The system features:
+The two input pipelines use different label sets. Key components include
 
 - **7-class facial emotion recognition** (Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral)
 - **8-class speech emotion recognition** (Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised)
@@ -18,35 +22,15 @@ This project implements a multimodal emotion recognition system that leverages b
 - **Real-time emotion recognition** using webcam and microphone
 - **Comprehensive test scripts** for both facial and speech models
 
-## 🏗️ Architecture
+## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Input Layer                                   │
-│         ┌─────────────────┬─────────────────┐                   │
-│         │  Facial Image   │   Audio Signal  │                   │
-│         │   (48x48x1)     │    (MFCC)       │                   │
-│         └────────┬────────┴────────┬────────┘                   │
-│                  │                 │                             │
-│         ┌────────▼────────┐ ┌──────▼──────┐                     │
-│         │   CNN Model     │ │ Wav2Vec2 /  │                     │
-│         │ (VGG16/ResNet)  │ │ CNN-LSTM    │                     │
-│         └────────┬────────┘ └──────┬──────┘                     │
-│                  │                 │                             │
-│         ┌────────▼─────────────────▼────────┐                   │
-│         │         Fusion Layer              │                   │
-│         │  (Concatenation/Attention/Gated)  │                   │
-│         └────────────────┬──────────────────┘                   │
-│                          │                                       │
-│                  ┌───────▼───────┐                              │
-│                  │  Dense Layers │                              │
-│                  └───────┬───────┘                              │
-│                          │                                       │
-│                  ┌───────▼───────┐                              │
-│                  │   Softmax     │                              │
-│                  │  (Emotions)   │                              │
-│                  └───────────────┘                              │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+ A[FER2013 image] --> B[Face classifier]
+ C[RAVDESS speech] --> D[Wav2Vec2 or CNN-LSTM]
+ B --> E[Fusion on label-matched pairs]
+ D --> E
+ E --> F[Emotion prediction]
 ```
 
 ## 📁 Project Structure
@@ -109,7 +93,7 @@ Multimodal-Emotion-Recognition/
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/Multimodal-Emotion-Recognition.git
+git clone https://github.com/moazhassan751/Multimodal-Emotion-Recognition.git
 cd Multimodal-Emotion-Recognition
 ```
 
